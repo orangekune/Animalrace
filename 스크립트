@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>동물 경주 리그</title>
+
+<style>
+body {
+  font-family: 'Malgun Gothic', sans-serif;
+  text-align: center;
+  background: #f0f9ff;
+  margin: 0;
+  padding: 20px;
+}
+
+#track-wrapper {
+  position: relative;
+}
+
+#track {
+  width: 95%;
+  max-width: 1000px;
+  margin: 20px auto;
+  border: 5px solid #444;
+  background: #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+  position: relative;
+}
+
+.lane {
+  height: 80px;
+  border-bottom: 2px dashed #cbd5e1;
+  position: relative;
+}
+
+.lane:last-child { border-bottom: none; }
+
+.animal {
+  position: absolute;
+  left: 10px;
+  font-size: 50px;
+  transform: scaleX(-1);
+}
+
+#finish {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 20px;
+  height: 100%;
+  background: repeating-linear-gradient(
+    0deg,
+    #000,
+    #000 10px,
+    #fff 10px,
+    #fff 20px
+  );
+  border-left: 3px solid red;
+}
+
+/* 🔥 어두운 오버레이 */
+#overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+/* 🏆 순위 팝업 */
+#ranking {
+  background: white;
+  padding: 20px 30px;
+  border-radius: 12px;
+  font-size: 18px;
+  font-weight: bold;
+  white-space: pre-line;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+}
+
+button {
+  font-size: 20px;
+  padding: 10px 30px;
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+button:disabled { background: #94a3b8; }
+</style>
+</head>
+
+<body>
+
+<h1>🐾 동물 경주 리그</h1>
+<button id="startBtn" onclick="startRace()">START</button>
+<h2 id="status">준비 완료!</h2>
+
+<div id="track-wrapper">
+  <div id="track">
+    <div id="finish"></div>
+    <div class="lane"><div class="animal" id="a1">🐎</div></div>
+    <div class="lane"><div class="animal" id="a2">🐂</div></div>
+    <div class="lane"><div class="animal" id="a3">🐑</div></div>
+    <div class="lane"><div class="animal" id="a4">🐖</div></div>
+    <div class="lane"><div class="animal" id="a5">🦌</div></div>
+  </div>
+
+  <!-- 오버레이 + 순위 -->
+  <div id="overlay">
+    <div id="ranking"></div>
+  </div>
+</div>
+
+<script>
+const names = ["말", "소", "양", "돼지", "사슴"];
+let racers = [];
+let finished = [];
+let running = false;
+
+let lastWinner = null;
+let winCount = {
+  "말": 0, "소": 0, "양": 0, "돼지": 0, "사슴": 0
+};
+
+function startRace() {
+  if (running) return;
+  running = true;
+
+  finished = [];
+  racers = [];
+
+  document.getElementById("overlay").style.display = "none";
+  document.getElementById("startBtn").disabled = true;
+  document.getElementById("status").innerText = "🏁 경주 시작!";
+
+  for (let i = 1; i <= 5; i++) {
+    const el = document.getElementById("a" + i);
+    el.style.left = "10px";
+
+    let baseSpeed = Math.random() * 3 + 2.7;
+    if (names[i - 1] === lastWinner) baseSpeed *= 0.6;
+    baseSpeed = Math.max(2.7, baseSpeed);
+
+    racers.push({
+      el, name: names[i - 1],
+      speed: baseSpeed,
+      targetSpeed: baseSpeed,
+      pos: 10
+    });
+  }
+
+  const finishX = document.getElementById("track").clientWidth - 80;
+
+  const speedInterval = setInterval(() => {
+    racers.forEach(r => {
+      let s = Math.random() * 2 + 2.7;
+      if (r.name === lastWinner) s *= 0.6;
+      r.targetSpeed = Math.max(2.7, s);
+    });
+  }, 1000);
+
+  const interval = setInterval(() => {
+    racers.forEach(r => {
+      if (finished.includes(r)) return;
+
+      r.speed += (r.targetSpeed - r.speed) * 0.1;
+      r.pos += r.speed;
+      r.el.style.left = r.pos + "px";
+
+      if (r.pos >= finishX) {
+        finished.push(r);
+
+        if (finished.length === racers.length) {
+          clearInterval(interval);
+          clearInterval(speedInterval);
+          running = false;
+
+          lastWinner = finished[0].name;
+          winCount[lastWinner]++;
+
+          showRanking();
+          document.getElementById("startBtn").disabled = false;
+        }
+      }
+    });
+  }, 30);
+}
+
+function showRanking() {
+  let sorted = Object.entries(winCount)
+    .sort((a, b) => b[1] - a[1]);
+
+  let text = "🏆 누적 우승 순위\n\n";
+  sorted.forEach((r, i) => {
+    text += `${i + 1}위: ${r[0]} (${r[1]})\n`;
+  });
+
+  document.getElementById("ranking").innerText = text;
+  document.getElementById("overlay").style.display = "flex";
+  document.getElementById("status").innerText =
+    `🎉 경기 종료! 우승: ${lastWinner}`;
+}
+</script>
+
+</body>
+</html>
